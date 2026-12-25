@@ -256,7 +256,7 @@ End Sub
             out_dir = Path(tmpdir) / "out"
             mock_db = _make_mock_dao_db()
 
-            with patch("main.AccessConnection", return_value=MockAccessConnection(str(db_file), mock_db)):
+            with patch("extractor.cli.AccessConnection", return_value=MockAccessConnection(str(db_file), mock_db)):
                 with patch("win32com.client.DispatchEx", side_effect=RuntimeError("No Access")):
                     cli_main.run_extraction(str(db_file), out_dir, use_access_app=True)
 

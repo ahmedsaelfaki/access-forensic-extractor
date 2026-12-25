@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "access-forensic-extractor"
+version = "1.0.1"
+description = "Read-only schema, query, form, and VBA extractor for Microsoft Access (.mdb / .accdb)"
+readme = "readme.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = [
+    "pywin32>=306; sys_platform == 'win32'",
+    "PyYAML>=6.0",
+    "access-parser>=0.0.6",
+]
+
+[project.scripts]
+access-extractor = "extractor.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

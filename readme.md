@@ -18,6 +18,8 @@
 - Microsoft Access أو Microsoft Access Database Engine (اختياري؛ في حال عدم توفره يعمل `access-parser` لاستخراج الجداول والأعمدة)
 
 ```bash
+pip install -e .
+# أو لتثبيت الاعتماديات فقط:
 pip install -r requirements.txt
 ```
 
@@ -30,6 +32,8 @@ python tests/test_access_connection.py "C:/path/to/database.accdb"
 
 ### 2. استخراج المجلد الكامل عبر CLI
 ```bash
+access-extractor "C:/path/to/database.accdb" -o "./output/my_db"
+# أو مباشرة عبر بايثون:
 python main.py "C:/path/to/database.accdb" -o "./output/my_db"
 ```
 
@@ -78,13 +82,15 @@ output/my_db/
 
 ```text
 access-forensic-extractor/
-├── main.py                         # نقطة الدخول الرئيسية (CLI)
+├── pyproject.toml                  # إعدادات الحزمة وأمر access-extractor
+├── main.py                         # نقطة تشغيل متوافقة للـ CLI
 ├── requirements.txt
 ├── config/
 │   └── database.example.yaml
 ├── src/
 │   └── extractor/
 │       ├── __init__.py
+│       ├── cli.py                  # منطق CLI وتجميع مجلد المخرجات
 │       ├── connection.py           # إدارة اتصال DAO / Access.Application / ADO + SHA-256
 │       ├── access_reader.py        # قارئ Pure Python عبر access-parser
 │       ├── schema.py               # الجداول، الأعمدة، المفاتيح، الفهارس، العلاقات
