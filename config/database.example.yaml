@@ -1,0 +1,15 @@
+# إعدادات مثال لقاعدة بيانات أكسيس
+database:
+  path: "C:/path/to/your/database.accdb"
+  password: null
+  read_only: true
+
+extraction:
+  include_system_tables: false
+  extract_queries: true
+  extract_forms: true
+  extract_relationships: true
+
+output:
+  format: json
+  directory: ./output
