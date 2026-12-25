@@ -1,21 +1,21 @@
 # Access Forensic Extractor
 
-أداة مفتوحة المصدر لاستخراج المخطط الهيكلي من أي قاعدة بيانات Microsoft Access (`.mdb` / `.accdb`) باستخدام `win32com.client` (DAO)، بهدف تحويلها لاحقًا إلى تطبيقات ويب وقواعد بيانات مثل PostgreSQL.
+أداة مفتوحة المصدر لاستخراج المخطط الهيكلي وبنية الاستعلامات والنماذج من أي قاعدة بيانات Microsoft Access (`.mdb` / `.accdb`) بطريقة القراءة فقط (Read-Only) **ودون تفريغ أي صفوف أو سجلات حساسة**، لإنتاج مجلد منظّم وجاهز للهندسة العكسية وبناء قواعد البيانات (مثل PostgreSQL) وتطوير الواجهات.
 
-## الميزات الحالية
+## الميزات الرئيسية
 
-- ✅ قراءة فقط (Read-Only) مع تسجيل بصمة `SHA-256` وبيانات البيئة، **ودون تفريغ أي صفوف أو سجلات حساسة** (الاكتفاء بـ `row_count`)
-- ✅ استخراج الجداول والأعمدة (`type`, `size`, `required`, `allow_zero_length`, `default_value`, `auto_increment`, `validation_rule`)
-- ✅ استخراج `primary_key` والفهارس (`indexes`) والعلاقات (`1:1` / `1:N` و `cascade_update` / `cascade_delete`)
-- ✅ استخراج الاستعلامات المحفوظة (`name`, `sql`, `query_type`) وحفظها كملفات `.sql` مستقلة
-- ✅ استخراج الفورم والتقارير والموديولات (`record_source`, `controls`, `events`, `vba_code` عبر `Access.Application` عند توفره)
-- ✅ إخراج مجلد منظم وجاهز لوكيل الذكاء الاصطناعي (`extraction.json`, `schema/`, `queries/`, `forms_reports/`, `vba/`, `AGENT_BRIEF.md`)
+- ✅ **الخصوصية أولاً (Read-Only & No Row Data):** لا يتم تفريغ أي سجلات أو بيانات فعلية من الجداول؛ يُكتفى بعدد الصفوف (`row_count`) مع تسجيل بصمة `SHA-256` وبيانات البيئة.
+- ✅ **استخراج المخطط الكامل (`schema.py`):** الجداول، الأعمدة (`type`, `size`, `required`, `allow_zero_length`, `default_value`, `auto_increment`, `validation_rule`)، `primary_key`، الفهارس (`indexes`)، والعلاقات (`1:1` / `1:N`، `cascade_update`، `cascade_delete`).
+- ✅ **استخراج الاستعلامات (`queries.py`):** `name`, `sql` الأصلي، و`query_type`، مع حفظ كل استعلام كملف `.sql` مستقل.
+- ✅ **استخراج النماذج والتقارير و VBA (`forms.py`):** استخراج `record_source`، وعناصر التحكم `controls` (`control_source`, `row_source`, `events`)، وأكواد `vba_code` عبر `Access.Application` (`SaveAsText`) عند توفره، مع تسجيل أي تحذيرات دون إسقاط العملية.
+- ✅ **اتصال مرن (`connection.py` & `access_reader.py`):** يدعم `DAO` المباشر، أو `Access.Application.CurrentDb` (يعمل حتى بين Python 64-bit و Office 32-bit)، مع بديل `ADO` و `access-parser` (Pure Python للجداول والأعمدة).
+- ✅ **حزمة مخرجات جاهزة لوكيل الذكاء الاصطناعي:** `extraction.json` ومجلدات مجزأة (`schema/`, `queries/`, `forms_reports/`, `vba/`) وملف `AGENT_BRIEF.md`.
 
 ## المتطلبات
 
 - نظام تشغيل Windows
-- Microsoft Access أو Microsoft Access Engine مثبت
-- بايثون 3.8+
+- بايثون 3.10+
+- Microsoft Access أو Microsoft Access Database Engine (اختياري؛ في حال عدم توفره يعمل `access-parser` لاستخراج الجداول والأعمدة)
 
 ```bash
 pip install -r requirements.txt
@@ -32,6 +32,11 @@ python tests/test_access_connection.py "C:/path/to/database.accdb"
 ```bash
 python main.py "C:/path/to/database.accdb" -o "./output/my_db"
 ```
+
+خيارات إضافية:
+- `-p <password>` / `--password <password>`: كلمة مرور قاعدة البيانات إن وجدت.
+- `--include-system`: تضمين الجداول والكائنات النظامية (`MSys*` / `~*`).
+- `--no-access-app`: تخطي تشغيل `Access.Application` (أسرع لاستخراج المخطط والاستعلامات فقط).
 
 ### 3. الاستخراج البرمجي (Python API)
 ```python
@@ -55,27 +60,50 @@ with open("extraction.json", "w", encoding="utf-8") as f:
     json.dump(result, f, ensure_ascii=False, indent=2)
 ```
 
+## بنية مجلد المخرجات
+
+```text
+output/my_db/
+├── AGENT_BRIEF.md        # ملخص وإرشادات العمل للوكيل مع التحذيرات
+├── extraction.json       # الملف الموحد (metadata, schema, queries, forms, warnings)
+├── schema/
+│   ├── relationships.json
+│   └── tables/*.json
+├── queries/*.sql
+├── forms_reports/*.json
+└── vba/*.vba
+```
+
 ## هيكل المشروع
 
-```
+```text
 access-forensic-extractor/
+├── main.py                         # نقطة الدخول الرئيسية (CLI)
+├── requirements.txt
 ├── config/
 │   └── database.example.yaml
-├── requirements.txt
-├── tests/
-│   └── test_access_connection.py
-└── src/
-    └── extractor/
-        ├── __init__.py
-        ├── connection.py   # إدارة اتصال win32com DAO
-        ├── schema.py       # جداول، أعمدة، علاقات
-        ├── queries.py      # استعلامات محفوظة
-        └── forms.py        # فورم، تقارير، موديولات
+├── src/
+│   └── extractor/
+│       ├── __init__.py
+│       ├── connection.py           # إدارة اتصال DAO / Access.Application / ADO + SHA-256
+│       ├── access_reader.py        # قارئ Pure Python عبر access-parser
+│       ├── schema.py               # الجداول، الأعمدة، المفاتيح، الفهارس، العلاقات
+│       ├── queries.py              # الاستعلامات المحفوظة وتصدير .sql
+│       └── forms.py                # النماذج، التقارير، الموديولات، وعناصر التحكم/VBA
+└── tests/
+    ├── test_access_connection.py   # اختبار الاتصال بقاعدة بيانات فعلية
+    └── test_extractor_unit.py      # اختبارات الوحدة
+```
+
+## الاختبارات
+
+```bash
+python -m unittest tests/test_extractor_unit.py -v
 ```
 
 ## المساهمة
 
-هذه أداة عامة (General-purpose). ساهمت في تحسين دعم الإصدارات المختلفة من أكسيس أو إضافة مخرجات لتنسيقات أخرى (CSV, SQL, PostgreSQL DDL).
+هذه أداة عامة (General-purpose). نرحب بالمساهمات لتحسين دعم إصدارات Access المختلفة وتوسيع اختبارات التوافق.
 
 ## الترخيص
 
